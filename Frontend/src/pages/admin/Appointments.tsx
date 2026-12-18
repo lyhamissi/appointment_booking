@@ -70,10 +70,10 @@ export default function Appointments() {
     {alert && <div className="mb-4"><Alert type={alert.type} message={alert.message} onClose={() => setAlert(null)} /></div>}
     <Card className="mb-5 p-4">
       <div className="grid gap-3 md:grid-cols-4">
-        <div className="relative"><Search size={16} className="absolute left-3 top-3.5 text-slate-400" /><Input label="Search" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9" /></div>
+        <Input label="Search" placeholder="Name or email" value={search} onChange={(e) => setSearch(e.target.value)} leftIcon={<Search size={16} />} />
         <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">All statuses</option><option value="PENDING">Pending</option><option value="CONFIRMED">Confirmed</option><option value="CANCELLED">Cancelled</option></Select>
         <Input label="Date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        <div className="flex items-end"><Button onClick={() => { setSearch(''); setStatus(''); setDate(''); }} className="w-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"><Filter size={15} /> Clear Filters</Button></div>
+        <div className="flex items-end"><Button onClick={() => { setSearch(''); setStatus(''); setDate(''); }} className="h-[46px] w-full border border-slate-300 bg-white text-slate-600 hover:bg-slate-50"><Filter size={15} /> Clear Filters</Button></div>
       </div>
     </Card>
     <Card className="overflow-hidden">

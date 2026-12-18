@@ -19,13 +19,13 @@ export default function PublicLayout() {
           <Link to="/#contact" className="text-sm font-medium text-slate-600 hover:text-indigo-600">Contact</Link>
         </nav>
         <div className="flex items-center gap-3">
-          <Link to="/admin/login" className="hidden text-sm font-medium text-slate-600 hover:text-indigo-600 sm:block">Admin</Link>
+          <Link to="/admin/login" className="hidden text-sm font-medium text-slate-600 hover:text-indigo-600 sm:block">Login</Link>
           <Link to="/book" className={`rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 ${pathname === '/book' ? 'ring-2 ring-indigo-200' : ''}`}>Book Appointment</Link>
           <button className="rounded-lg p-2 md:hidden" onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
         </div>
       </div>
       {open && <nav className="border-t border-slate-100 bg-white px-5 py-4 md:hidden">
-        {[['Home', '/'], ['Services', '/#services'], ['About', '/#about'], ['Contact', '/#contact'], ['Admin', '/admin/login']].map(([label, to]) => <Link key={label} to={to} onClick={() => setOpen(false)} className="block py-2 text-sm font-medium text-slate-700">{label}</Link>)}
+        {[['Home', '/'], ['Services', '/#services'], ['About', '/#about'], ['Contact', '/#contact'], ['Login', '/admin/login']].map(([label, to]) => <Link key={label} to={to} onClick={() => setOpen(false)} className="block py-2 text-sm font-medium text-slate-700">{label}</Link>)}
       </nav>}
     </header>
     <main><Outlet /></main>

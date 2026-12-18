@@ -3,14 +3,34 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarCheck, Clock, Scissors, ShieldCheck, Sparkles, Star, CheckCircle2, Phone, Mail, MapPin } from 'lucide-react';
 import { api, getErrorMessage } from '../lib/api';
 import type { Service } from '../types';
-import { money } from '../lib/utils';
-import { Alert, Button, Input, Textarea } from '../components/ui';
+import { money, formatTime } from '../lib/utils';
+import { Alert, Button, Card, Empty, Input, Textarea } from '../components/ui';
+
+type NextAvailable = { serviceId: string; serviceName: string; serviceSlug: string; startTime: string; endTime: string };
+type HomeData = { date: string; stats: { bookingsCount?: number }; nextAvailable: NextAvailable[] };
 
 export default function Home() {
   const [services, setServices] = useState<Service[]>([]);
+  const [servicesLoading, setServicesLoading] = useState(true);
+  const [servicesError, setServicesError] = useState('');
+  const [homeData, setHomeData] = useState<HomeData | null>(null);
+  const [homeLoading, setHomeLoading] = useState(true);
   const [contact, setContact] = useState({ name: '', email: '', subject: '', message: '' });
   const [contactState, setContactState] = useState<{ error?: string; success?: string; loading?: boolean }>({});
-  useEffect(() => { api.get('/services').then((r) => setServices(r.data.data.filter((s: Service) => s.isActive).slice(0, 6))).catch(() => {}); }, []);
+  useEffect(() => {
+    setServicesLoading(true);
+    api.get('/services', { params: { active: true } })
+      .then((r) => setServices((r.data.data as Service[]).slice(0, 6)))
+      .catch((e) => setServicesError(getErrorMessage(e)))
+      .finally(() => setServicesLoading(false));
+  }, []);
+  useEffect(() => {
+    setHomeLoading(true);
+    api.get('/public/home')
+      .then((r) => setHomeData(r.data.data))
+      .catch(() => setHomeData(null))
+      .finally(() => setHomeLoading(false));
+  }, []);
 
   const sendEnquiry = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,8 +54,10 @@ export default function Home() {
         <div className="relative">
           <div className="absolute -inset-4 rounded-3xl bg-indigo-100/50 blur-2xl" />
           <div className="relative rounded-3xl border border-white bg-white p-8 shadow-2xl shadow-indigo-100">
-            <div className="mb-6 flex items-center justify-between"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Next available</p><p className="text-lg font-bold text-navy">Today's schedule</p></div><span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">Open</span></div>
-            {['09:00 AM', '10:30 AM', '02:00 PM'].map((time, i) => <div key={time} className="mb-3 flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600"><Clock size={18} /></div><div><p className="text-sm font-semibold text-navy">{time}</p><p className="text-xs text-slate-500">{['Haircut & Styling', 'Deep Tissue Massage', 'Facial Treatment'][i]}</p></div></div><span className="text-xs font-medium text-emerald-600">Available</span></div>)}
+            <div className="mb-6 flex items-center justify-between"><div><p className="text-xs font-medium uppercase tracking-wide text-slate-500">Next available</p><p className="text-lg font-bold text-navy">Today's schedule</p></div>{homeData && homeData.nextAvailable.length > 0 && <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-700">Open</span>}</div>
+            {homeLoading ? <div className="space-y-3">{[1,2,3].map((i) => <div key={i} className="h-[72px] animate-pulse rounded-xl bg-slate-100" />)}</div>
+            : homeData && homeData.nextAvailable.length > 0 ? homeData.nextAvailable.map((slot) => <Link key={`${slot.serviceId}-${slot.startTime}`} to={`/book?serviceId=${slot.serviceId}`} className="mb-3 flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 p-4 transition hover:border-indigo-200 hover:bg-indigo-50/40"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600"><Clock size={18} /></div><div><p className="text-sm font-semibold text-navy">{formatTime(slot.startTime)}</p><p className="text-xs text-slate-500">{slot.serviceName}</p></div></div><span className="text-xs font-medium text-emerald-600">Available</span></Link>)
+            : <div className="rounded-xl border border-slate-100 bg-slate-50 p-5 text-sm text-slate-600">No available slots for today. Check another date when booking.</div>}
             <Link to="/book" className="mt-4 block rounded-xl bg-navy py-3 text-center text-sm font-semibold text-white hover:bg-slate-800">Reserve a slot</Link>
           </div>
         </div>
@@ -44,18 +66,23 @@ export default function Home() {
 
     <section id="services" className="mx-auto max-w-7xl px-5 py-20">
       <div className="mb-12 text-center"><span className="text-sm font-semibold uppercase tracking-wider text-indigo-600">What we offer</span><h2 className="mt-2 text-3xl font-bold text-navy md:text-4xl">Our Services</h2><p className="mx-auto mt-3 max-w-xl text-slate-600">Professional services tailored to you, with transparent pricing and flexible scheduling.</p></div>
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {services.map((service) => <div key={service.id} className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
+      {servicesError && <div className="mx-auto mb-6 max-w-2xl"><Alert type="error" message={servicesError} /></div>}
+      {servicesLoading ? <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">{[1,2,3].map((i) => <div key={i} className="h-56 animate-pulse rounded-2xl border border-slate-200 bg-slate-100" />)}</div>
+      : services.length === 0 ? <Card className="mx-auto max-w-2xl"><Empty message="No services available right now. Please check back soon." /></Card>
+      : <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {services.map((service) => <Link key={service.id} to={`/services/${service.slug}`} className="group rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-lg">
           <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600"><Scissors size={22} /></div>
-          <h3 className="text-lg font-bold text-navy">{service.name}</h3><p className="mt-2 min-h-[48px] text-sm leading-relaxed text-slate-600">{service.description}</p>
-          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><div><span className="text-lg font-bold text-indigo-600">{money(service.price)}</span><span className="ml-2 text-xs text-slate-500">{service.duration} min</span></div><Link to="/book" className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-navy group-hover:bg-indigo-600 group-hover:text-white">Book</Link></div>
-        </div>)}
-      </div>
+          <h3 className="text-lg font-bold text-navy">{service.name}</h3><p className="mt-2 min-h-[48px] text-sm leading-relaxed text-slate-600">{service.description || 'No description provided.'}</p>
+          <div className="mt-5 flex items-center justify-between border-t border-slate-100 pt-4"><div><span className="text-lg font-bold text-indigo-600">{money(service.price)}</span><span className="ml-2 text-xs text-slate-500">{service.duration} min</span></div><span className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold text-navy group-hover:bg-indigo-600 group-hover:text-white">View & Book</span></div>
+        </Link>)}
+      </div>}
     </section>
 
     <section id="about" className="bg-slate-50 py-20">
       <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 md:grid-cols-2">
-        <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 p-10 text-white"><h3 className="text-3xl font-bold">A better way to book</h3><p className="mt-4 text-indigo-100">We built BookEase to remove the back-and-forth of scheduling. Real-time availability, instant confirmation, and reminders mean you can focus on what matters.</p><div className="mt-8 grid grid-cols-3 gap-4 text-center"><div><p className="text-2xl font-bold">500+</p><p className="text-xs text-indigo-200">Bookings</p></div><div><p className="text-2xl font-bold">4.9</p><p className="text-xs text-indigo-200">Rating</p></div><div><p className="text-2xl font-bold">20+</p><p className="text-xs text-indigo-200">Professionals</p></div></div></div>
+        <div className="rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-700 p-10 text-white"><h3 className="text-3xl font-bold">A better way to book</h3><p className="mt-4 text-indigo-100">We built BookEase to remove the back-and-forth of scheduling. Real-time availability, instant confirmation, and reminders mean you can focus on what matters.</p>
+          {homeData?.stats.bookingsCount ? <div className="mt-8 grid grid-cols-1 gap-4 text-center sm:max-w-xs"><div className="rounded-xl bg-white/10 px-4 py-3"><p className="text-2xl font-bold">{homeData.stats.bookingsCount.toLocaleString()}</p><p className="text-xs text-indigo-200">Bookings recorded</p></div></div> : null}
+        </div>
         <div><h2 className="text-3xl font-bold text-navy">Why choose us?</h2><div className="mt-8 space-y-5">
           {[[CalendarCheck, 'Real-time availability', 'See exactly which slots are open before you book.'], [ShieldCheck, 'No double bookings', 'Our system guarantees your slot is yours alone.'], [Star, 'Exceptional service', 'Experienced professionals dedicated to you.']].map(([Icon, title, desc]) => { const I = Icon as typeof CalendarCheck; return <div key={title as string} className="flex gap-4"><span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-indigo-600 shadow-sm"><I size={20} /></span><div><h4 className="font-semibold text-navy">{title as string}</h4><p className="text-sm text-slate-600">{desc as string}</p></div></div>; })}
         </div></div>

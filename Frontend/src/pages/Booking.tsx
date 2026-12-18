@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { CalendarDays, CheckCircle2, Clock, Loader2, ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api, getErrorMessage } from '../lib/api';
 import type { Service, Slot } from '../types';
 import { today, money, formatDate } from '../lib/utils';
@@ -11,8 +11,8 @@ import { Alert, Button, Card, Input, Select, Textarea } from '../components/ui';
 
 const schema = z.object({
   fullName: z.string().trim().min(2, 'Full name is required'),
-  email: z.string().email('Enter a valid email address'),
-  phone: z.string().regex(/^\+?[0-9\s\-()]{7,20}$/, 'Enter a valid phone number'),
+  email: z.string().trim().email('Enter a valid email address'),
+  phone: z.string().trim().regex(/^\+?[0-9\s\-()]{7,20}$/, 'Enter a valid phone number'),
   serviceId: z.string().min(1, 'Please select a service'),
   appointmentDate: z.string().min(1, 'Please choose a date').refine((d) => d >= today(), 'Date cannot be in the past'),
   startTime: z.string().min(1, 'Please choose a time slot'),
@@ -21,6 +21,8 @@ const schema = z.object({
 type FormData = z.infer<typeof schema>;
 
 export default function Booking() {
+  const [searchParams] = useSearchParams();
+  const preselectedServiceId = searchParams.get('serviceId') || '';
   const [services, setServices] = useState<Service[]>([]);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState(false);
@@ -29,27 +31,49 @@ export default function Booking() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<{ id: string; date: string; time: string; service: string } | null>(null);
 
-  const { register, handleSubmit, watch, formState: { errors }, setValue } = useForm<FormData>({
+  const { register, handleSubmit, watch, formState: { errors, isSubmitted }, setValue, trigger } = useForm<FormData>({
     resolver: zodResolver(schema),
+    mode: 'onTouched',
     defaultValues: { fullName: '', email: '', phone: '', serviceId: '', appointmentDate: today(), startTime: '', notes: '' },
   });
   const serviceId = watch('serviceId');
   const date = watch('appointmentDate');
+  const selectedTime = watch('startTime');
+  const selectedService = useMemo(() => services.find((s) => s.id === serviceId), [services, serviceId]);
 
   useEffect(() => {
-    api.get('/services').then((r) => setServices(r.data.data.filter((s: Service) => s.isActive))).catch((e) => setError(getErrorMessage(e)));
-  }, []);
+    api.get('/services')
+      .then((r) => {
+        const active = (r.data.data as Service[]).filter((s) => s.isActive);
+        setServices(active);
+        if (preselectedServiceId && active.some((s) => s.id === preselectedServiceId)) {
+          setValue('serviceId', preselectedServiceId, { shouldValidate: false, shouldDirty: true });
+        }
+      })
+      .catch((e) => setError(getErrorMessage(e)));
+  }, [preselectedServiceId, setValue]);
 
-  useEffect(() => {
-    if (!serviceId || !date || date < today()) { setSlots([]); return; }
+  const fetchSlots = async (svcId: string, d: string) => {
     setSlotsLoading(true);
     setSlotsError('');
-    setValue('startTime', '');
-    api.get('/availability', { params: { date, serviceId } })
-      .then((r) => setSlots(r.data.data.slots))
-      .catch((e) => { setSlotsError(getErrorMessage(e)); setSlots([]); })
-      .finally(() => setSlotsLoading(false));
-  }, [serviceId, date, setValue]);
+    try {
+      const r = await api.get('/availability', { params: { date: d, serviceId: svcId } });
+      setSlots(r.data.data.slots);
+    } catch (e) {
+      setSlotsError(getErrorMessage(e));
+      setSlots([]);
+    } finally {
+      setSlotsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    setValue('startTime', '', { shouldValidate: isSubmitted });
+    if (!serviceId || !date) { setSlots([]); setSlotsError(''); return; }
+    if (date < today()) { setSlots([]); setSlotsError('Please choose today or a future date.'); return; }
+    fetchSlots(serviceId, date);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serviceId, date]);
 
   const onSubmit = async (data: FormData) => {
     if (submitting) return;
@@ -61,7 +85,12 @@ export default function Booking() {
       setConfirmation({ id: response.data.id, date: data.appointmentDate, time: data.startTime, service: service?.name || '' });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (e) {
-      setError(getErrorMessage(e));
+      const msg = getErrorMessage(e);
+      setError(msg);
+      if (msg.toLowerCase().includes('already booked') || msg.toLowerCase().includes('slot')) {
+        setValue('startTime', '', { shouldValidate: true });
+        if (data.serviceId && data.appointmentDate) await fetchSlots(data.serviceId, data.appointmentDate);
+      }
     } finally {
       setSubmitting(false);
     }
@@ -94,10 +123,10 @@ export default function Booking() {
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-navy"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">1</span> Your Details</h2>
           <div className="grid gap-5 md:grid-cols-2">
-            <Input label="Full Name *" placeholder="Afua Hamissi" error={errors.fullName?.message} {...register('fullName')} />
-            <Input label="Email Address *" type="email" placeholder="lyhamissi@gmail.com" error={errors.email?.message} {...register('email')} />
-            <Input label="Phone Number *" type="tel" placeholder="+250 793 213 119" error={errors.phone?.message} {...register('phone')} />
-            <Select label="Service *" error={errors.serviceId?.message} {...register('serviceId')}>
+            <Input label="Full Name *" placeholder="Afua Hamissi" error={errors.fullName?.message} {...register('fullName', { onBlur: () => trigger('fullName') })} />
+            <Input label="Email Address *" type="email" placeholder="lyhamissi@gmail.com" error={errors.email?.message} {...register('email', { onBlur: () => trigger('email') })} />
+            <Input label="Phone Number *" type="tel" placeholder="+250 793 213 119" error={errors.phone?.message} {...register('phone', { onBlur: () => trigger('phone') })} />
+            <Select label="Service *" error={errors.serviceId?.message} {...register('serviceId', { onChange: () => { setValue('startTime', '', { shouldValidate: false }); trigger('serviceId'); } })}>
               <option value="">Select a service</option>
               {services.map((s) => <option key={s.id} value={s.id}>{s.name} — {money(s.price)} ({s.duration} min)</option>)}
             </Select>
@@ -105,8 +134,8 @@ export default function Booking() {
           <div className="my-8 border-t border-slate-100" />
           <h2 className="mb-5 flex items-center gap-2 text-lg font-bold text-navy"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">2</span> Date & Time</h2>
           <div className="grid gap-5 md:grid-cols-2">
-            <Input label="Appointment Date *" type="date" min={today()} error={errors.appointmentDate?.message} {...register('appointmentDate')} />
-            <div><span className="mb-1.5 block text-sm font-medium text-slate-700">Duration</span><div className="flex h-[46px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-600"><Clock size={16} />{services.find((s) => s.id === serviceId)?.duration || '—'} minutes</div></div>
+            <Input label="Appointment Date *" type="date" min={today()} error={errors.appointmentDate?.message} {...register('appointmentDate', { onChange: () => { setValue('startTime', '', { shouldValidate: false }); trigger('appointmentDate'); } })} />
+            <div><span className="mb-1.5 block text-sm font-medium text-slate-700">Duration</span><div className="flex h-[46px] items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-600"><Clock size={16} />{selectedService ? `${selectedService.duration} minutes` : '— minutes'}</div></div>
           </div>
           <div className="mt-6">
             <div className="mb-3 flex items-center justify-between">
@@ -114,9 +143,9 @@ export default function Booking() {
               {(slotsLoading || submitting) && <span className="flex items-center gap-1.5 text-xs text-slate-500"><Loader2 size={13} className="animate-spin" /> {slotsLoading ? 'Loading slots...' : 'Booking...'}</span>}
             </div>
             {slotsError && <Alert type="error" message={slotsError} />}
-            {!serviceId && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500">Select a service to see available time slots.</p>}
-            {serviceId && !slotsLoading && slots.length > 0 && <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6">{slots.map((slot) => <button key={slot.start} type="button" disabled={!slot.available || submitting} onClick={() => setValue('startTime', slot.start, { shouldValidate: true })} className={`rounded-lg border px-2 py-2.5 text-sm font-medium transition ${!slot.available ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through' : watch('startTime') === slot.start ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-navy hover:border-indigo-400 hover:bg-indigo-50'}`}>{slot.start}</button>)}</div>}
-            {serviceId && !slotsLoading && slots.length === 0 && !slotsError && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500">No slots available for this date.</p>}
+            {!serviceId && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500">Select a service and date to see available time slots.</p>}
+            {serviceId && date && !slotsLoading && slots.length > 0 && <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 md:grid-cols-6">{slots.map((slot) => <button key={slot.start} type="button" disabled={!slot.available || submitting} onClick={() => { setValue('startTime', slot.start, { shouldValidate: true, shouldDirty: true }); trigger('startTime'); }} className={`rounded-lg border px-2 py-2.5 text-sm font-medium transition ${!slot.available ? 'cursor-not-allowed border-slate-100 bg-slate-50 text-slate-300 line-through' : selectedTime === slot.start ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm' : 'border-slate-200 bg-white text-navy hover:border-indigo-400 hover:bg-indigo-50'}`}>{slot.start}</button>)}</div>}
+            {serviceId && date && !slotsLoading && slots.length === 0 && !slotsError && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-500">No slots available for this date. Please choose another date.</p>}
             {errors.startTime && <p className="mt-2 text-xs text-rose-600">{errors.startTime.message}</p>}
           </div>
           <div className="mt-6"><Textarea label="Notes (Optional)" rows={3} placeholder="Anything we should know?" error={errors.notes?.message} {...register('notes')} /></div>

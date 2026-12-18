@@ -1,6 +1,7 @@
 export interface Service {
   id: string;
   name: string;
+  slug: string;
   description: string;
   duration: number;
   price: string | number;

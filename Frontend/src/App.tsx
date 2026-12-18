@@ -5,6 +5,7 @@ import AdminLayout from './layouts/AdminLayout';
 import Home from './pages/Home';
 import Booking from './pages/Booking';
 import Login from './pages/Login';
+import ServiceDetail from './pages/ServiceDetail';
 import AdminDashboard from './pages/admin/Dashboard';
 import Appointments from './pages/admin/Appointments';
 import CalendarPage from './pages/admin/Calendar';
@@ -19,6 +20,7 @@ export default function App() {
     <Route element={<PublicLayout />}>
       <Route path="/" element={<Home />} />
       <Route path="/book" element={<Booking />} />
+      <Route path="/services/:slug" element={<ServiceDetail />} />
     </Route>
     <Route path="/admin/login" element={<Login />} />
     <Route element={<Protected />}>
