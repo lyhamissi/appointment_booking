@@ -4,11 +4,12 @@ import { Appointment } from '../entities/Appointment';
 import { Customer } from '../entities/Customer';
 import { Enquiry } from '../entities/Enquiry';
 import { sendSuccess } from '../utils/api';
+import { todayInKigali } from '../utils/date';
 
 export const dashboardController = {
   stats: async (_req: Request, res: Response) => {
     const repo = AppDataSource.getRepository(Appointment);
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInKigali();
     const [total, pending, confirmed, cancelled, todayCount, customers] = await Promise.all([
       repo.count(),
       repo.count({ where: { status: 'PENDING' } }),
@@ -20,11 +21,11 @@ export const dashboardController = {
     sendSuccess(res, { total, pending, confirmed, cancelled, todayCount, customers });
   },
   appointments: async (_req: Request, res: Response) => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = todayInKigali();
     const appointments = await AppDataSource.getRepository(Appointment)
       .createQueryBuilder('a').leftJoinAndSelect('a.customer', 'customer').leftJoinAndSelect('a.service', 'service')
-      .where('a."appointmentDate" >= :today', { today }).andWhere("a.status <> 'CANCELLED'")
-      .orderBy('a."appointmentDate"', 'ASC').addOrderBy('a.startTime', 'ASC').take(8).getMany();
+      .where('a.appointmentDate >= :today', { today }).andWhere("a.status <> 'CANCELLED'")
+      .orderBy('a.appointmentDate', 'ASC').addOrderBy('a.startTime', 'ASC').take(8).getMany();
     sendSuccess(res, appointments);
   },
   monthly: async (req: Request, res: Response) => {

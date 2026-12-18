@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { todayInKigali } from '../utils/date';
 
 export const emailSchema = z.string().email('Invalid email address').max(150);
 export const phoneSchema = z.string().regex(/^\+?[0-9\s\-()]{7,20}$/, 'Invalid phone number');
@@ -13,10 +14,7 @@ export const createAppointmentSchema = z.object({
   appointmentDate: dateSchema,
   startTime: timeSchema,
   notes: z.string().max(1000).optional().nullable(),
-}).refine((data) => {
-  const today = new Date().toISOString().slice(0, 10);
-  return data.appointmentDate >= today;
-}, { message: 'Appointment date cannot be in the past', path: ['appointmentDate'] });
+}).refine((data) => data.appointmentDate >= todayInKigali(), { message: 'Appointment date cannot be in the past', path: ['appointmentDate'] });
 
 export const updateAppointmentSchema = z.object({
   customerId: z.string().uuid().optional(),

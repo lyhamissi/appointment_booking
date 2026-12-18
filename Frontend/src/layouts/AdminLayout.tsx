@@ -1,7 +1,8 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, CalendarDays, CalendarCheck, Users, Scissors, Mail, LogOut, Menu, X, ExternalLink } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { api } from '../lib/api';
 
 const nav = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -16,6 +17,8 @@ export default function AdminLayout() {
   const { logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [adminEmail, setAdminEmail] = useState('Administrator');
+  useEffect(() => { api.get('/auth/me').then((r) => setAdminEmail(r.data.data?.email || 'Administrator')).catch(() => {}); }, []);
   const doLogout = () => { logout(); navigate('/admin/login'); };
 
   return <div className="min-h-screen bg-slate-50">
@@ -34,7 +37,7 @@ export default function AdminLayout() {
     <div className="lg:pl-64">
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-5 backdrop-blur">
         <button className="rounded-lg p-2 text-slate-600 lg:hidden" onClick={() => setOpen(true)}><Menu size={22} /></button>
-        <div className="ml-auto flex items-center gap-3"><div className="text-right"><p className="text-sm font-semibold text-navy">Administrator</p><p className="text-xs text-slate-500">admin@bookeasy.com</p></div><span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">A</span></div>
+        <div className="ml-auto flex items-center gap-3"><div className="text-right"><p className="text-sm font-semibold text-navy">Administrator</p><p className="text-xs text-slate-500">{adminEmail}</p></div><span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">A</span></div>
       </header>
       <main className="p-5 md:p-8"><Outlet /></main>
     </div>

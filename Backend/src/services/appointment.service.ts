@@ -3,7 +3,8 @@ import { Appointment, AppointmentStatus } from '../entities/Appointment';
 import { Customer } from '../entities/Customer';
 import { Service } from '../entities/Service';
 import { AppError } from '../utils/api';
-import { addDuration, rangesOverlap, toMinutes } from './time.service';
+import { addDuration, rangesOverlap, toMinutes, generateSlots } from './time.service';
+import { todayInKigali, nowMinutesInKigali } from '../utils/date';
 
 type CreateInput = {
   fullName: string; email: string; phone: string; serviceId: string;
@@ -61,15 +62,19 @@ export const appointmentService = {
   async getAvailable(date: string, serviceId: string) {
     const service = await AppDataSource.getRepository(Service).findOne({ where: { id: serviceId } });
     if (!service) throw new AppError(404, 'Service not found');
+    if (!service.isActive) return { date, serviceId, slots: [] };
+    const today = todayInKigali();
+    if (date < today) return { date, serviceId, slots: [] };
     const booked: { startTime: string; endTime: string }[] = await AppDataSource.query(
       `SELECT "startTime"::text as "startTime", "endTime"::text as "endTime" FROM appointments
        WHERE "serviceId" = $1 AND "appointmentDate" = $2 AND status <> 'CANCELLED'`,
       [serviceId, date],
     );
-    const { generateSlots } = await import('./time.service');
+    const minMinutes = date === today ? nowMinutesInKigali() : -1;
     const slots = generateSlots(service.duration).map((start) => {
       const end = addDuration(start, service.duration);
-      const unavailable = booked.some((b) => rangesOverlap(start, end, b.startTime.slice(0, 5), b.endTime.slice(0, 5)));
+      const past = date === today && toMinutes(start) <= minMinutes;
+      const unavailable = past || booked.some((b) => rangesOverlap(start, end, b.startTime.slice(0, 5), b.endTime.slice(0, 5)));
       return { start, end, available: !unavailable };
     });
     return { date, serviceId, slots };

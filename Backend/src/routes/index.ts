@@ -5,6 +5,7 @@ import { customerController } from '../controllers/customer.controller';
 import { enquiryController } from '../controllers/enquiry.controller';
 import { dashboardController } from '../controllers/dashboard.controller';
 import { authController } from '../controllers/auth.controller';
+import { publicController } from '../controllers/public.controller';
 import { protect } from '../middleware/auth';
 import { validate } from '../middleware/validate';
 import { asyncHandler } from '../utils/api';
@@ -24,6 +25,7 @@ router.get('/services/:id', h(serviceController.getOne));
 
 router.post('/appointments', validate(createAppointmentSchema, 'body'), h(appointmentController.create));
 router.get('/availability', validate(availabilitySchema, 'query'), h(appointmentController.availability));
+router.get('/public/home', h(publicController.home));
 
 router.post('/enquiries', validate(enquirySchema, 'body'), h(enquiryController.create));
 
