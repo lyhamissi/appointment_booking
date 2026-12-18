@@ -6,7 +6,7 @@ import { getErrorMessage } from '../lib/api';
 import { Alert, Button, Input } from '../components/ui';
 
 export default function Login() {
-  const [email, setEmail] = useState('admin@bookeasy.com');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -15,10 +15,14 @@ export default function Login() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim() || !password) {
+      setError('Email and password are required');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       navigate('/admin');
     } catch (err) {
       setError(getErrorMessage(err));
@@ -33,13 +37,12 @@ export default function Login() {
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/50">
         {error && <div className="mb-5"><Alert type="error" message={error} onClose={() => setError('')} /></div>}
         <form onSubmit={submit} className="space-y-5">
-          <Input label="Email Address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="admin@bookeasy.com" required />
+          <Input label="Email Address" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="appointment@gmail.com" required />
           <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" required />
           <Button type="submit" loading={loading} className="w-full bg-indigo-600 py-3 text-white hover:bg-indigo-700"><Lock size={16} /> Sign In</Button>
         </form>
         <div className="mt-6 flex items-center justify-center gap-2 border-t border-slate-100 pt-5 text-xs text-slate-500"><ShieldCheck size={15} className="text-emerald-500" /> JWT protected • Password hashed with bcrypt</div>
       </div>
-      <p className="mt-6 text-center text-xs text-slate-400">Demo: admin@bookeasy.com / Admin@123456</p>
     </div>
   </div>;
 }
