@@ -1,0 +1,19 @@
+# Environment files
+.env
+.env.*
+!.env.example
+!Backend/.env.example
+
+# Dependencies
+Backend/node_modules/
+Frontend/node_modules/
+
+# Build output
+Backend/dist/
+Frontend/dist/
+Frontend/tsconfig.tsbuildinfo
+
+# Tool output
+.vercel/
+coverage/
+*.log
