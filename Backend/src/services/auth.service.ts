@@ -4,7 +4,11 @@ import { AppDataSource } from '../config/data-source';
 import { Admin } from '../entities/Admin';
 import { AppError } from '../utils/api';
 
-const secret = () => process.env.JWT_SECRET || 'change_me';
+const secret = () => {
+  const value = process.env.JWT_SECRET;
+  if (!value) throw new Error('JWT_SECRET must be configured');
+  return value;
+};
 
 export const authService = {
   async login(email: string, password: string) {
