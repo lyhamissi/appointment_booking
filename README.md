@@ -1,139 +1,267 @@
-# BookEase – Appointment Booking System
+**# BookEase – Appointment Booking System
 
-A full-stack appointment booking platform with a customer-facing booking website and a secured admin dashboard.
+BookEase is a web-based appointment booking application that allows customers to explore available services, view service details, and book appointments online. It also provides an administrative dashboard for managing services and overseeing appointment activity.
 
-## Tech Stack
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Axios, React Hook Form, Zod, Lucide React, Recharts
-- **Backend:** Node.js, Express, TypeScript, TypeORM, Zod, bcryptjs, JWT
-- **Database:** PostgreSQL (migrations + constraints)
+## Live Application
+
+- **Frontend:** https://bookease-brown.vercel.app/
+- **Backend API:** https://appointment-booking-da7b.onrender.com
+- **Health Check:** https://appointment-booking-da7b.onrender.com/api/health
 
 ## Features
-- **Customer:** Home/Services/About/Contact website, service cards, booking form with client+server validation, real-time availability slots, past-date prevention, loading/success/error states, duplicate-submit prevention, booking confirmation
-- **Admin (JWT-protected):** Dashboard with live DB stats & monthly chart, appointment management (view/search/filter by status+date, details/edit/confirm/cancel/delete), services CRUD + activate/deactivate, customers list with appointment history, monthly calendar, enquiries inbox
-- **Integrity:** Double-booking prevention via PostgreSQL `btree_gist` exclusion constraint (`tstzrange` generated slot, non-cancelled only) + transactional row-lock overlap check (concurrency-safe). Cancelled appointments release slots. Service duration drives end time.
-- **Security:** bcrypt password hashing, JWT auth, protected admin routes, centralized validation & error handling
 
-## Folder Structure
-```
-Backend/
-  src/
-    config/          (data-source)
-    controllers/     (auth, appointment, service, customer, dashboard, enquiry)
-    entities/        (Admin, Customer, Service, Appointment, Enquiry)
-    middleware/      (auth, validate)
-    migrations/      (InitialSchema - tables + exclusion constraint)
-    routes/          (index)
-    seeds/           (seed.ts)
-    services/        (appointment, auth, time)
-    utils/           (api/error helpers)
-    validators/      (zod schemas)
-    index.ts
-Frontend/
-  src/
-    components/      (ui)
-    context/         (AuthContext)
-    layouts/         (PublicLayout, AdminLayout)
-    lib/             (api, utils)
-    pages/           (Home, Booking, Login, admin/*)
-    types/
-    App.tsx, main.tsx
+### Customer Features
+- Browse available services on the homepage.
+- View individual service details, including descriptions, prices, and durations.
+- Select a service and preferred appointment date.
+- View available appointment time slots.
+- Submit appointment booking requests.
+- Receive feedback about booking submissions.
+
+### Administrator Features
+- Secure administrator login.
+- Access an administrative dashboard.
+- View appointment and business information.
+- Manage services.
+- Monitor appointment activity.
+
+## How to Use BookEase
+
+### 1. Customer Guide
+
+**Step 1: Visit the application**
+
+Open https://bookease-brown.vercel.app/ in your browser.
+
+**Step 2: Browse services**
+
+Explore the available services displayed on the homepage. Each service provides information such as its name, description, price, and estimated duration.
+
+**Step 3: View service details**
+
+Select a service to open its individual details page. Review the information before proceeding.
+
+**Step 4: Book an appointment**
+
+Select the booking option and complete the booking form:
+- Choose your preferred service.
+- Enter the required personal information.
+- Select an appointment date.
+- Choose an available time slot.
+- Complete the remaining required fields.
+
+**Step 5: Submit your booking**
+
+Review your information and submit the form. Follow the application's confirmation or error feedback to determine whether your booking was successful.
+
+### 2. Administrator Guide
+
+**Step 1: Open the administrator login page**
+
+Navigate to:
+
+https://bookease-brown.vercel.app/admin/login
+
+**Step 2: Log in**
+
+Enter the administrator email address and password configured for the application.
+
+Administrator credentials are provided separately and should not be committed to the repository.
+
+**Step 3: Access the dashboard**
+
+After successful authentication, you can access the administrative dashboard.
+
+**Step 4: Manage services**
+
+Use the service management section to view and manage the services offered by the business. Service information includes:
+- Service name
+- Description
+- Price
+- Duration
+- Active or inactive status
+
+**Step 5: Monitor appointments**
+
+Use the dashboard and appointment management sections to review appointment activity and manage bookings.
+
+**Step 6: Log out**
+
+Log out when you have finished using the administrator dashboard.
+
+## Technology Stack
+
+### Frontend
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- Axios
+
+### Backend
+- Node.js
+- Express.js
+- TypeScript
+- TypeORM
+
+### Database
+- PostgreSQL
+
+### Deployment
+- Vercel – Frontend hosting
+- Render – Backend hosting and PostgreSQL database
+
+## Project Structure
+
+```text
+appointment_booking/
+│
+├── Backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── entities/
+│   │   ├── middleware/
+│   │   ├── migrations/
+│   │   ├── routes/
+│   │   ├── services/
+│   │   └── index.ts
+│   ├── package.json
+│   └── tsconfig.json
+│
+├── Frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── context/
+│   │   ├── services/
+│   │   └── ...
+│   ├── package.json
+│   └── vite.config.ts
+│
+└── README.md
 ```
 
-## Setup
+## Running the Project Locally
 
 ### Prerequisites
-- Node.js 18+
-- PostgreSQL 14+ (with `btree_gist` available; standard in Postgres)
 
-### 1) Database
-Create a database:
-```sql
-CREATE DATABASE appointment_booking;
+Make sure you have installed:
+- Node.js and npm
+- PostgreSQL
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/lyhamissi/appointment_booking.git
+
+cd appointment_booking
 ```
-(Extensions `pgcrypto` and `btree_gist` are created by the migration.)
 
-### 2) Backend
+### 2. Set up the backend
+
 ```bash
 cd Backend
-cp .env.example .env   # edit with your DB credentials
 npm install
-npm run migration:run
-npm run seed           # creates admin + sample services/customers/appointments
-npm run dev            # http://localhost:5000
 ```
 
-### 3) Frontend
+Create a `.env` file using `.env.example` as a reference.
+
+Configure the required environment variables:
+
+```env
+NODE_ENV=development
+PORT=5000
+
+DB_HOST=localhost
+DB_PORT=5432
+DB_USER=your_database_user
+DB_PASSWORD=your_database_password
+DB_NAME=appointment_booking
+
+JWT_SECRET=your_secure_jwt_secret
+JWT_EXPIRES_IN=7d
+
+CORS_ORIGIN=http://localhost:5173
+```
+
+Alternatively, configure `DATABASE_URL` with your PostgreSQL connection string.
+
+Run the backend:
+
+```bash
+npm run dev
+```
+
+The backend should be available at:
+
+http://localhost:5000
+
+Health check:
+
+http://localhost:5000/api/health
+
+### 3. Set up the frontend
+
+Open another terminal:
+
 ```bash
 cd Frontend
-cp .env.example .env   # VITE_API_URL=http://localhost:5000/api
 npm install
-npm run dev            # http://localhost:5173
 ```
 
-## Environment Variables
+Create a `.env` file:
 
-### Backend (`Backend/.env`)
-| Variable | Description |
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
+Start the frontend:
+
+```bash
+npm run dev
+```
+
+The frontend should be available at:
+
+http://localhost:5173
+
+## API Overview
+
+The backend exposes REST API endpoints for application functionality.
+
+| Endpoint | Purpose |
 |---|---|
-| PORT | API port (default 5000) |
-| DB_HOST / DB_PORT / DB_USERNAME / DB_PASSWORD / DB_NAME | PostgreSQL connection |
-| DB_SSL | `true` for managed Postgres requiring SSL |
-| JWT_SECRET | Secret for signing JWTs |
-| JWT_EXPIRES_IN | Token expiry (e.g. `7d`) |
-| ADMIN_EMAIL / ADMIN_PASSWORD | Used by seed script to create admin |
-| CORS_ORIGIN | Allowed frontend origin |
+| `GET /api/health` | Check backend health |
+| `GET /api/services?active=true` | Retrieve active services |
+| `/api/auth` | Authentication |
+| `/api/appointments` | Appointment operations |
+| `/api/customers` | Customer operations |
+| `/api/dashboard` | Dashboard information |
 
-### Frontend (`Frontend/.env`)
-| Variable | Description |
-|---|---|
-| VITE_API_URL | Backend API base (e.g. `http://localhost:5000/api`) |
+The API uses JSON for data exchange and supports authenticated operations where required.
 
-## API Endpoints
-| Method | Endpoint | Auth | Description |
-|---|---|---|---|
-| POST | /api/appointments | Public | Book appointment (validates + conflict check) |
-| GET | /api/appointments | Public | List (search/status/date filters) |
-| GET | /api/appointments/:id | Public | Get one |
-| PUT | /api/appointments/:id | Admin | Update |
-| PATCH | /api/appointments/:id/status | Admin | Confirm/Cancel |
-| DELETE | /api/appointments/:id | Admin | Delete |
-| GET | /api/availability?date=&serviceId= | Public | Available slots |
-| GET/POST/PUT/DELETE | /api/services(/:id) | GET public, write admin | Services CRUD |
-| GET | /api/customers(/:id) | Admin | Customers + history |
-| GET | /api/dashboard/stats | Admin | KPI stats |
-| GET | /api/dashboard/appointments | Admin | Upcoming |
-| GET | /api/dashboard/monthly | Admin | Monthly counts |
-| POST | /api/enquiries | Public | Submit enquiry |
-| GET | /api/enquiries | Admin | List enquiries |
-| POST | /api/auth/login | Public | Admin login |
-| GET | /api/auth/me | Admin | Current admin |
+## Security and Configuration
 
-## Double-Booking Prevention
-1. **DB exclusion constraint (strongest):** a generated `tstzrange` column (`slot`) is built from date+start/end via an `IMMUTABLE` SQL function. A `EXCLUDE USING gist` constraint forbids overlapping slots for the same `serviceId` where `status <> 'CANCELLED'`. This is enforced by PostgreSQL even under race conditions.
-2. **Transactional conflict check:** booking runs inside a DB transaction; it `SELECT ... FOR UPDATE`s conflicting non-cancelled rows for the service/date and rejects overlaps, then inserts. Unique/constraint violations map to a clear 409 response.
-3. **Availability endpoint** computes free slots from real appointments (cancelled excluded). Frontend disables unavailable slots, but the backend is the source of truth.
+- Authentication is handled through JSON Web Tokens (JWT).
+- Sensitive configuration is stored in environment variables.
+- Passwords are hashed before storage.
+- CORS is configured to allow requests from authorized frontend origins.
+- Database schema changes are managed through migrations.
+- Production database credentials and authentication secrets should never be committed to GitHub.
 
 ## Deployment
 
-### Database (Managed Postgres: Neon/Supabase/Render Postgres)
-- Create DB, note connection string/credentials.
-- Set `DB_SSL=true` and the DB_* vars.
+The application is deployed using separate hosting services:
 
-### Backend (Render)
-- New Web Service, root: `Backend`
-- Build: `npm install && npm run build`
-- Start: `npm run migration:run && node dist/index.js`
-- Set env vars (DB_*, JWT_SECRET, CORS_ORIGIN=https://your-frontend.vercel.app, NODE_ENV=production)
+- **Frontend:** Vercel
+- **Backend:** Render
+- **Database:** Render PostgreSQL
 
-### Frontend (Vercel)
-- Import project, root: `Frontend`
-- Build: `npm run build`, Output: `dist`
-- Env: `VITE_API_URL=https://your-backend.onrender.com/api`
+The frontend communicates with the deployed backend through the `VITE_API_URL` environment variable.
 
-## Local Admin Credentials (from seed)
-- **Email:** `admin@bookeasy.com`
-- **Password:** `Admin@123456`
+## Repository
 
-## Notes
-- Run the app locally with a running PostgreSQL instance (see Setup). The migration creates all tables/constraints.
-- `npm run build` passes for both Backend and Frontend.
+GitHub: https://github.com/lyhamissi/appointment_booking
+**
