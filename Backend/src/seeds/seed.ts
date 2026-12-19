@@ -14,11 +14,15 @@ dotenv.config();
 const run = async () => {
   await AppDataSource.initialize();
   const manager = AppDataSource.manager;
-  const email = process.env.ADMIN_EMAIL || 'admin@bookeasy.com';
+  const email = process.env.ADMIN_EMAIL?.trim();
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (!email || !adminPassword) {
+    throw new Error('ADMIN_EMAIL and ADMIN_PASSWORD must be configured before seeding');
+  }
   if (!(await manager.findOne(Admin, { where: { email } }))) {
     await manager.save(manager.create(Admin, {
       name: 'Admin', email,
-      passwordHash: await bcrypt.hash(process.env.ADMIN_PASSWORD || 'Admin@123456', 10),
+      passwordHash: await bcrypt.hash(adminPassword, 10),
     }));
   }
 

@@ -26,7 +26,7 @@ export const AppDataSource = new DataSource(
       }
     : {
         ...base,
-        host: process.env.DB_HOST || '127.0.0.1',
+        host: process.env.DB_HOST,
         port: Number(process.env.DB_PORT || 5432),
         username: process.env.DB_USERNAME || process.env.DB_USER || 'postgres',
         password: process.env.DB_PASSWORD || '',
